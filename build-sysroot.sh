@@ -76,6 +76,13 @@ for f in "$here"/lib/*.c "$here"/lib/*.S; do
     --sysroot="$out" -ffunction-sections -c "$f" \
     -o "$WORK/cdi/$(basename "$f").o"
 done
+# The display, controller, sound and stream functions (lib/kit, from the
+# CD-i toolkit). The drawing loops must be fast, so they use -O2.
+for f in "$here"/lib/kit/*.c "$here"/lib/kit/*.S; do
+  "$BIN/clang" --target=m68k-cdi -mcpu=68000 -O2 -Wall -Werror \
+    --sysroot="$out" -ffunction-sections -c "$f" \
+    -o "$WORK/cdi/kit-$(basename "$f").o"
+done
 rm -f "$out/lib/libcdi.a"
 "$BIN/llvm-ar" rcs "$out/lib/libcdi.a" "$WORK"/cdi/*.o
 

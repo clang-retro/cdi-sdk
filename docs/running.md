@@ -18,7 +18,8 @@ To make a CHD file for MAME, use `chdman` (in the `mame-tools` package):
     chdman createcd -i mydisc.cue -o mydisc.chd
 
 mkcdi does not write real-time files (interleaved audio and video
-sectors) yet.
+sectors) yet. For programs that play streams, make a CD-i Bridge disc
+with `tools/mkbridge.py` (see [Assets](assets.md)).
 
 Obey these rules for a module on a CD-i disc:
 
@@ -57,6 +58,35 @@ The output stops when the program does not write for 5 emulated
 seconds, or when the output has the text of `--until`, or after the
 time limit of `--seconds` (120 seconds of emulated time). Usually a
 program runs in less than 10 seconds of real time.
+
+### Programs that draw
+
+A program that uses the display usually writes nothing to the serial
+port. Use these options to test it:
+
+- `--snapshot FILE.png` saves a picture of the screen at the end of the
+  run, `--settle` seconds (default 2) after the output stops.
+- `--shots 30,40` saves pictures at these emulated times (in seconds from
+  power-on) to `--shot-dir` as `shot-1.png`, `shot-2.png` and so on.
+- `--input "31:0.3:b1;34:2:right"` gives controller input. Each event
+  is TIME:DURATION:WHAT. WHAT is `b1`, `b2`, `b3`, `left`, `right`, `up`
+  or `down`. The times are emulated seconds from power-on.
+- `--bridge` makes a CD-i Bridge disc with `mkbridge.py`. Then all the
+  files are in the root directory, and `.RTF` files are real-time files.
+
+The player shell needs about 20 emulated seconds to start. The tool
+clicks "Play CD-i" every 5 seconds until the first output. If you give
+input events or pictures, the clicks stop 1 second before the first of
+them. Thus give the first event at 30 seconds or later. For example, this command plays Rock Run:
+
+    python3 tools/cdi-mame-run.py --rompath ~/mame/roms --bridge --seconds 41 \
+        --input "31:0.3:b1;34:2:right;35:0.2:b1" --shots 30,40 \
+        CDI_GAME.APP GFX.BIN SFX.BIN MUSIC.RTF FLIGHT.RTF
+
+The exit status is 0 when the program writes output, or when MAME saves
+all the pictures that you asked for.
+
+### MAME
 
 The tool needs MAME 0.264 or later and `chdman`. Use `--mame` and
 `--chdman` if they are not on `PATH`. The `--system` option selects

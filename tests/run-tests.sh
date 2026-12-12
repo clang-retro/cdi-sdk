@@ -85,6 +85,17 @@ for cpu in 68000 68020; do
     check "abitest-$cpu$opt" "abitest:" --cpu $cpu "$out/abi$cpu$opt"
   done
 done
+
+# The libcdi examples and their Bridge discs. They use the CD-i hardware,
+# so only MAME runs them.
+kit=
+if CC=$CC SYSROOT=${SYSROOT:-} sh "$here/examples/kit/build.sh" "$out/kit" >"$out/kit.build" 2>&1; then
+  kit=1
+  ok "build libcdi examples"
+  grep "^skip" "$out/kit.build" || true
+else
+  bad "build libcdi examples"; tail -5 "$out/kit.build"
+fi
 # On the CD-i player (CD-RTOS in MAME). The 68070 runs 68000 code only.
 # Module names must not be the names of modules in the player ROM (such
 # as nvr), and OS-9 file names can't have "-", so the modules get names of
@@ -112,6 +123,32 @@ if [ -n "${CDI_ROMPATH:-}" ]; then
     mcheck cdi-cxxtest "0 failures" "$out/cxxtest"
     $CXX $flags -Os -Wall -fexceptions -frtti "$here/examples/cxxeh.cpp" -o "$out/cxxehOs"
     mcheck cdi-cxxeh "0 failures" "$out/cxxehOs"
+  fi
+  # libcdi: the programs draw and write nothing, so the check is that MAME
+  # saves the pictures. They are in OUT/kit for you to look at.
+  # Runs a libcdi example: kcheck NAME DIR TIMES INPUT FILES...
+  kcheck() {
+    name=$1 dir=$2 shots=$3 input=$4
+    shift 4
+    # MAME stops 2 seconds after the last picture.
+    if (cd "$dir" && $mrun --bridge --seconds $((${shots##*,} + 2)) --shots "$shots" --input "$input" \
+          --shot-dir "$dir" "$@") >"$out/$name.log" 2>&1; then
+      ok "$name"
+    else
+      bad "$name"; tail -5 "$out/$name.log"
+    fi
+  }
+  if [ -n "$kit" ]; then
+    kcheck cdi-kit-hello "$out/kit/hello" 30 "" CDI_HELLO.APP
+    # The menu, then each saver: button 1 starts a saver and stops it.
+    kcheck cdi-kit-savers "$out/kit/savers" 30,34,40,46,52,58 \
+      "31:0.5:b1;35:0.5:b1;36:0.3:down;37:0.5:b1;41:0.5:b1;42:0.3:down;43:0.5:b1;47:0.5:b1;48:0.3:down;49:0.5:b1;53:0.5:b1;54:0.3:down;55:0.5:b1" \
+      CDI_SAVERS.APP
+    if [ -f "$out/kit/rockrun/CDI_GAME.APP" ]; then
+      kcheck cdi-kit-rockrun "$out/kit/rockrun" 30,40 "31:0.3:b1;34:2:right;35:0.2:b1" \
+        CDI_GAME.APP GFX.BIN SFX.BIN MUSIC.RTF FLIGHT.RTF
+      kcheck cdi-kit-bench "$out/kit/bench" 44 "" CDI_BENCH.APP GFX.BIN
+    fi
   fi
 fi
 exit $fail

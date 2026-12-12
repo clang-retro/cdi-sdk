@@ -1,0 +1,22 @@
+name: check
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['CONTRIBUTING.md', 'docs/**', '.docs/**', 'mkdocs.yml', 'clang-retro-docs/**', '.github/workflows/docs.yml', '.github/workflows/clang-retro-docs.yml', 'LICENSE*']
+  pull_request:
+    paths-ignore: ['CONTRIBUTING.md', 'docs/**', '.docs/**', 'mkdocs.yml', 'clang-retro-docs/**', '.github/workflows/docs.yml', '.github/workflows/clang-retro-docs.yml', 'LICENSE*']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          sh -n build-sysroot.sh
+          sh -n tests/run-tests.sh
+      - name: include/os9calls.h matches tools/gen-os9.py
+        run: |
+          python3 tools/gen-os9.py > include/os9calls.h
+          git diff --exit-code include/os9calls.h
+      - name: Python syntax
+        run: python3 -m py_compile tools/gen-os9.py tools/os9run.py

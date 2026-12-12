@@ -1,0 +1,10 @@
+# Never commit CD-i ROM images or disc images: Philips CD-RTOS can't be
+# redistributed.
+*.rom
+*.bin
+*.chd
+*.iso
+/build-cdi/
+/tests-out/
+__pycache__/
+/site/

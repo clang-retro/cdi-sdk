@@ -1,1 +1,32 @@
 # cdi-sdk
+
+[![built with clang-retro](https://clang-retro.github.io/assets/brand/badges/built-with.svg)](https://clang-retro.github.io/)
+
+The CD-i SDK lets you make programs for the Philips CD-i with clang from
+[clang-retro/llvm](https://github.com/clang-retro/llvm). The programs are
+OS-9/68K program modules. They operate on CD-RTOS, the OS-9 of the CD-i,
+and on other OS-9/68K systems. The SDK has a C library and all of the
+OS-9 system calls. We wrote all of its files, so you can redistribute
+them.
+
+## Quick start
+
+The sysroot is in the clang-retro toolchain package. Compile a program
+with this command:
+
+    clang --target=m68k-cdi -O2 hello.c -o hello
+
+## Documentation
+
+- [Using the SDK](docs/using.md)
+- [Running programs](docs/running.md)
+- [Building the sysroot](docs/building.md)
+- [The program module format](docs/modules.md)
+- [Not there yet](docs/status.md)
+- [Documentation site](https://clang-retro.github.io/cdi-sdk/)
+
+## License
+
+The SDK is under the Apache License v2.0 with LLVM Exceptions, the
+license of the LLVM Project.
+Refer to [LICENSE](LICENSE) and [docs/license.md](docs/license.md).

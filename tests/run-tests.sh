@@ -10,6 +10,11 @@
 # CC is clang from the clang-retro toolchain (with the m68k-cdi sysroot in
 # place, or SYSROOT set). OUT (default ./tests-out) gets the modules and
 # their output.
+#
+# If CDI_ROMPATH names a directory with your own CD-i player ROMs (the
+# MAME cdimono1 set), and mame and chdman are on PATH (or MAME and
+# CHDMAN are set), the 68000 modules also run on the player's CD-RTOS in
+# MAME, with tools/cdi-mame-run.py. cdi-sdk has no ROMs.
 set -e
 here=$(cd "$(dirname "$0")/.." && pwd)
 CC=${CC:-clang}
@@ -57,4 +62,27 @@ for cpu in 68000 68020; do
     check "abitest-$cpu$opt" "abitest:" --cpu $cpu "$out/abi$cpu$opt"
   done
 done
+# On the CD-i player (CD-RTOS in MAME). The 68070 runs 68000 code only.
+# Module names must not be the names of modules in the player ROM (such
+# as nvr), so the modules get names of their own.
+if [ -n "${CDI_ROMPATH:-}" ]; then
+  mame=${MAME:-$(command -v mame || echo /usr/games/mame)}
+  chdman=${CHDMAN:-chdman}
+  mrun="python3 $here/tools/cdi-mame-run.py --rompath $CDI_ROMPATH --mame $mame --chdman $chdman"
+  # Runs a module in MAME and looks for the text: mcheck NAME TEXT MODULE
+  mcheck() {
+    if $mrun --until "$2" "$3" >"$out/$1.log" 2>&1 &&
+       grep -q "$2" "$out/$1.log" && ! grep -q FAIL "$out/$1.log"; then
+      ok "$1"
+    else
+      bad "$1"; tail -5 "$out/$1.log"
+    fi
+  }
+  mcheck cdi-hello "Hello from clang on OS-9" "$out/hello"
+  mcheck cdi-sysinfo "sysinfo done" "$out/sysinfo"
+  for opt in O0 O2 Os; do
+    $CC $flags -mcpu=68000 -$opt -Wall "$here/examples/abitest.c" -o "$out/abitst$opt"
+    mcheck "cdi-abitest-$opt" "0 failures" "$out/abitst$opt"
+  done
+fi
 exit $fail

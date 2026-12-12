@@ -24,6 +24,13 @@ static int failures, checks;
     }                                                                          \
   } while (0)
 
+// Returns DIR followed by NAME, in a static buffer.
+static const char *path(const char *name, const char *dir) {
+  static char buf[64];
+  snprintf(buf, sizeof buf, "%s%s", dir, name);
+  return buf;
+}
+
 struct big { long a, b, c; short d; char e; };
 
 // Returns a struct that is too large for registers (the caller gives its
@@ -122,23 +129,29 @@ int main(void) {
     free(p);
   }
 
-  // Files.
+  // Files. On a CD-i player the current directory is the disc, which is
+  // read-only: use the NVRAM device /nvr there. It has no directories.
+  const char *dir = "";
   FILE *f = fopen("abitest.txt", "w");
+  if (!f) {
+    dir = "/nvr/";
+    f = fopen(path("abitest.txt", dir), "w");
+  }
   CHECK(f != NULL);
   if (f) {
     fprintf(f, "line %d\nsecond line\n", 1);
     fclose(f);
   }
-  f = fopen("abitest.txt", "a");
+  f = fopen(path("abitest.txt", dir), "a");
   CHECK(f != NULL);
   if (f) {
     fputs("third\n", f);
     fclose(f);
   }
   struct stat st;
-  CHECK(stat("abitest.txt", &st) == 0 && st.st_size == 25 &&
+  CHECK(stat(path("abitest.txt", dir), &st) == 0 && st.st_size == 25 &&
         S_ISREG(st.st_mode));
-  f = fopen("abitest.txt", "r");
+  f = fopen(path("abitest.txt", dir), "r");
   char line[64] = "";
   CHECK(f && fgets(line, sizeof line, f) && !strcmp(line, "line 1\n"));
   CHECK(f && fgets(line, sizeof line, f) && !strcmp(line, "second line\n"));
@@ -152,6 +165,7 @@ int main(void) {
     fclose(f);
   }
   CHECK(fopen("nosuch.txt", "r") == NULL && errno == ENOENT);
+  if (!*dir) {
   CHECK(mkdir("abidir", 0777) == 0);
   CHECK(stat("abidir", &st) == 0 && S_ISDIR(st.st_mode));
   CHECK(chdir("abidir") == 0);
@@ -164,7 +178,8 @@ int main(void) {
   CHECK(chdir("..") == 0);
   CHECK(rmdir("abidir") == 0);
   CHECK(stat("abidir", &st) == -1 && errno == ENOENT);
-  CHECK(remove("abitest.txt") == 0);
+  }
+  CHECK(remove(path("abitest.txt", dir)) == 0);
 
   // Time.
   time_t t = time(NULL);

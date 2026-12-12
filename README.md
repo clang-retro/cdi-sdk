@@ -15,11 +15,14 @@ The sysroot is in the clang-retro toolchain package. Compile a program
 with this command:
 
     clang --target=m68k-cdi -O2 hello.c -o hello
+    python3 tools/mkcdi.py -o hello hello      # hello.bin and hello.cue
+
+The programs are tested on CD-RTOS in MAME, with ROMs that you supply.
 
 ## Documentation
 
 - [Using the SDK](docs/using.md)
-- [Running programs](docs/running.md)
+- [Running programs, disc images and MAME](docs/running.md)
 - [Building the sysroot](docs/building.md)
 - [The program module format](docs/modules.md)
 - [Not there yet](docs/status.md)

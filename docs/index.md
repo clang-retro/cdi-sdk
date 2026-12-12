@@ -25,6 +25,8 @@ The SDK has these parts:
   `I$SetStt` codes, the module header and the helper functions of
   `libcdi.a`.
 - Examples, and `os9run`, a small OS-9 emulator for tests.
+- `mkcdi`, which makes CD-i disc images, and `cdi-mame-run`, which runs a
+  program on CD-RTOS in MAME (with player ROMs that you supply).
 
 ## Supported targets
 

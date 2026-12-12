@@ -32,6 +32,8 @@ The SDK has these parts:
   program on CD-RTOS in MAME (with player ROMs that you supply).
 - [Asset tools](assets.md) for pictures, sounds, streams, CD-i Bridge
   discs and patches.
+- A [CD-i common layer](sdk-samples.md) for the OpenGL screen savers of
+  a Win32 SDK of your own, over softgl.
 
 ## Supported targets
 

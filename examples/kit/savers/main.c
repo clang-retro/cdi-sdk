@@ -5,7 +5,8 @@
  * Copyright (c) 2026 clang-retro contributors
  *
  * Our versions of the classic screen saver effects: a star field,
- * polygons with trails, curves with trails, a marquee and pipes. The menu
+ * polygons with trails, curves with trails, a marquee, pipes and a
+ * flower box (a turning cube that changes to a ball and a flower). The menu
  * shows the list. Move up and down with the controller and push button 1
  * to start a saver. Push a button in a saver to go back to the menu.
  *
@@ -417,6 +418,238 @@ static void pipes(void)
     }
 }
 
+/* ------------------------------------------------------------- flower box */
+
+#define FB_N 4                      /* each face is FB_N x FB_N squares */
+#define FB_V (FB_N + 1)             /* points on each side of a face */
+#define FB_NV (6 * FB_V * FB_V)     /* points */
+#define FB_NQ (6 * FB_N * FB_N)     /* squares */
+#define FB_R 4096                   /* half the side of the cube (Q12) */
+#define FB_D 20000                  /* the distance from the eye to the centre */
+#define FB_K 236                    /* the scale of the projection */
+#define FB_CX (GFX_W / 2)
+#define FB_CY (GFX_H / 2)
+
+/* Multiplies two 16-bit values to 32 bits: one muls instruction. */
+#define MUL16(a, b) ((s32)(s16)(a) * (s16)(b))
+
+/* Divides n by d with one divs instruction. The result must fit in 16
+   bits. (The compiler calls a slow function for a 32-bit divide.) */
+static inline s16 div16(s32 n, s16 d)
+{
+    __asm__("divs %2,%0" : "=d"(n) : "0"(n), "d"(d));
+    return (s16)n;
+}
+
+/* sin(90 degrees * i / 64) times 16384, for i = 0 to 64. */
+static const s16 qsin[65] = {
+    0, 402, 804, 1205, 1606, 2006, 2404, 2801, 3196, 3590, 3981, 4370, 4756,
+    5139, 5520, 5897, 6270, 6639, 7005, 7366, 7723, 8076, 8423, 8765, 9102, 9434,
+    9760, 10080, 10394, 10702, 11003, 11297, 11585, 11866, 12140, 12406, 12665, 12916, 13160,
+    13395, 13623, 13842, 14053, 14256, 14449, 14635, 14811, 14978, 15137, 15286, 15426, 15557,
+    15679, 15791, 15893, 15986, 16069, 16143, 16207, 16261, 16305, 16340, 16364, 16379, 16384
+};
+
+/* Returns the sine of angle a (256 = a full turn) times 16384. */
+static int isin(int a)
+{
+    a &= 255;
+    if (a < 64) return qsin[a];
+    if (a < 128) return qsin[128 - a];
+    if (a < 192) return -qsin[a - 128];
+    return -qsin[256 - a];
+}
+
+/* Returns the cosine of angle a (256 = a full turn) times 16384. */
+static int icos(int a) { return isin(a + 64); }
+
+/* Returns the integer square root of v. */
+static u32 isqrt(u32 v)
+{
+    u32 r = 0, bit = 1u << 30;
+    while (bit > v)
+        bit >>= 2;
+    while (bit) {
+        if (v >= r + bit) {
+            v -= r + bit;
+            r = (r >> 1) + bit;
+        } else
+            r >>= 1;
+        bit >>= 2;
+    }
+    return r;
+}
+
+/* A cube with faces in a checker pattern that turns and changes its shape:
+   to a ball, and to a flower with petals out from each face or in to it.
+   Each face has its own colour, and the light comes from the top left. */
+static void flowerbox(void)
+{
+    static s16 cube[FB_NV][3], ball[FB_NV][3];  /* the two shapes (Q12) */
+    static u8 bump[FB_NV];          /* how far each point moves for the flower (Q8) */
+    static u16 quad[FB_NQ][4];      /* the points of each square, from outside: anticlockwise */
+    static u8 qcol[FB_NQ];          /* the face and the check of each square: face * 2 + check */
+    static s16 rot[FB_NV][3];       /* the points after the turn */
+    static s16 scr[FB_NV][2];       /* the points on the screen */
+    static u8 order[FB_NQ];         /* the squares that face the eye, far ones first */
+    static s32 depth[FB_NQ];
+    static u8 shade[FB_NQ];
+    static s16 box[2][4];           /* the area drawn in each buffer: x0, y0, x1, y1 */
+
+    /* Make the points and the squares of the six faces. */
+    int nv = 0, nq = 0;
+    for (int axis = 0; axis < 3; axis++)
+        for (int sign = 1; sign >= -1; sign -= 2) {
+            /* u x v points out of the face. */
+            int ua = (axis + 1) % 3, va = (axis + 2) % 3;
+            if (sign < 0) { int k = ua; ua = va; va = k; }
+            int first = nv;
+            for (int j = 0; j < FB_V; j++)
+                for (int i = 0; i < FB_V; i++, nv++) {
+                    cube[nv][axis] = (s16)(sign * FB_R);
+                    cube[nv][ua] = (s16)(-FB_R + 2 * FB_R * i / FB_N);
+                    cube[nv][va] = (s16)(-FB_R + 2 * FB_R * j / FB_N);
+                    u32 len = isqrt((u32)((s32)cube[nv][0] * cube[nv][0] + (s32)cube[nv][1] * cube[nv][1] +
+                                          (s32)cube[nv][2] * cube[nv][2]));
+                    for (int k = 0; k < 3; k++)
+                        ball[nv][k] = (s16)((s32)cube[nv][k] * FB_R / (s32)len);
+                    bump[nv] = (u8)((s32)isin(128 * i / FB_N) * isin(128 * j / FB_N) >> 20);
+                }
+            for (int j = 0; j < FB_N; j++)
+                for (int i = 0; i < FB_N; i++, nq++) {
+                    int p = first + j * FB_V + i;
+                    quad[nq][0] = (u16)p;
+                    quad[nq][1] = (u16)(p + 1);
+                    quad[nq][2] = (u16)(p + 1 + FB_V);
+                    quad[nq][3] = (u16)(p + FB_V);
+                    qcol[nq] = (u8)((nq / (FB_N * FB_N)) * 2 + ((i + j) & 1));
+                }
+        }
+    for (int b = 0; b < 2; b++)
+        box[b][0] = -1;
+
+    /* The direction of the light (length 256): from the top left, in front. */
+    const int lx = -102, ly = 128, lz = -197;
+    int ax = 0, ay = 0, az = 0, morph = 0, petal = 0, h = rnd(192), b = 0, frame = 0;
+    while (!pushed()) {
+        /* The colours: each face is one hue, and its checks are the hue and
+           a paler hue. Each has 8 levels of light. */
+        if ((frame++ & 7) == 0) {
+            u32 pal[96];
+            h++;
+            for (int f = 0; f < 12; f++) {
+                u32 c = hue(h + (f >> 1) * 32);
+                if (f & 1)
+                    c = ((c >> 1) & 0x7F7F7Fu) + 0x606060u;
+                for (int k = 0; k < 8; k++) {
+                    int lev = 56 + k * 200 / 7;
+                    u32 r = ((c >> 16) & 255) * lev >> 8, g = ((c >> 8) & 255) * lev >> 8, bl = (c & 255) * lev >> 8;
+                    pal[f * 8 + k] = r << 16 | g << 8 | bl;
+                }
+            }
+            gfx_palette(pal, C_FIRST, 96);
+        }
+
+        /* The shape: s goes from the cube (0) to the ball (4096), and f moves
+           the face centres out (more than 0) or in (less than 0). Q12. The
+           values fit in 16 bits, so that each multiply is one muls. */
+        s16 s = (s16)((16384 - icos(morph)) >> 3);
+        s16 f = (s16)(MUL16(isin(petal), 2600) >> 14);
+        morph += 2;
+        petal += 3;
+
+        /* The turn: z, then y, then x (Q14). */
+        s16 sx = (s16)isin(ax), cx = (s16)icos(ax), sy = (s16)isin(ay), cy = (s16)icos(ay);
+        s16 sz = (s16)isin(az), cz = (s16)icos(az);
+        s16 sxsy = (s16)(MUL16(sx, sy) >> 14), cxsy = (s16)(MUL16(cx, sy) >> 14);
+        s16 m[3][3] = {
+            { (s16)(MUL16(cy, cz) >> 14), (s16)-(MUL16(cy, sz) >> 14), sy },
+            { (s16)((MUL16(sxsy, cz) >> 14) + (MUL16(cx, sz) >> 14)),
+              (s16)((MUL16(cx, cz) >> 14) - (MUL16(sxsy, sz) >> 14)), (s16)-(MUL16(sx, cy) >> 14) },
+            { (s16)((MUL16(sx, sz) >> 14) - (MUL16(cxsy, cz) >> 14)),
+              (s16)((MUL16(sx, cz) >> 14) + (MUL16(cxsy, sz) >> 14)), (s16)(MUL16(cx, cy) >> 14) },
+        };
+        ax += 3;
+        ay += 2;
+        az += 1;
+
+        for (int i = 0; i < FB_NV; i++) {
+            s16 scale = (s16)(4096 + (MUL16(f, bump[i]) >> 8));
+            s16 p[3];
+            for (int k = 0; k < 3; k++) {
+                s16 v = (s16)(cube[i][k] + (MUL16(ball[i][k] - cube[i][k], s) >> 12));
+                p[k] = (s16)(MUL16(v, scale) >> 12);
+            }
+            s16 r[3];
+            for (int k = 0; k < 3; k++)
+                r[k] = (s16)((MUL16(m[k][0], p[0]) + MUL16(m[k][1], p[1]) + MUL16(m[k][2], p[2])) >> 14);
+            rot[i][0] = r[0];
+            rot[i][1] = r[1];
+            rot[i][2] = r[2];
+            s16 zz = (s16)(r[2] + FB_D);
+            scr[i][0] = (s16)(FB_CX + div16(MUL16(r[0], FB_K), zz));
+            scr[i][1] = (s16)(FB_CY - div16(MUL16(r[1], FB_K), zz));
+        }
+
+        /* Find the squares that face the eye, their light and their depth. */
+        int n = 0;
+        for (int q = 0; q < FB_NQ; q++) {
+            const s16 *p0 = rot[quad[q][0]], *p1 = rot[quad[q][1]], *p2 = rot[quad[q][2]], *p3 = rot[quad[q][3]];
+            s16 ux = (s16)((p2[0] - p0[0]) >> 6), uy = (s16)((p2[1] - p0[1]) >> 6), uz = (s16)((p2[2] - p0[2]) >> 6);
+            s16 vx = (s16)((p3[0] - p1[0]) >> 6), vy = (s16)((p3[1] - p1[1]) >> 6), vz = (s16)((p3[2] - p1[2]) >> 6);
+            s16 nx = (s16)(MUL16(uy, vz) - MUL16(uz, vy)), ny = (s16)(MUL16(uz, vx) - MUL16(ux, vz));
+            s16 nz = (s16)(MUL16(ux, vy) - MUL16(uy, vx));
+            if (MUL16(nx, p0[0]) + MUL16(ny, p0[1]) + MUL16(nz, p0[2] + FB_D) >= 0)
+                continue;                               /* it faces away */
+            s32 len = (s32)isqrt((u32)(MUL16(nx, nx) + MUL16(ny, ny) + MUL16(nz, nz)));
+            s32 dot = MUL16(nx, lx) + MUL16(ny, ly) + MUL16(nz, lz);
+            int lev = 0;
+            if (dot > 0 && len > 0) {
+                lev = div16((dot >> 8) * 7, (s16)len);
+                if (lev > 7)
+                    lev = 7;
+            }
+            shade[q] = (u8)lev;
+            depth[q] = (s32)p0[2] + p1[2] + p2[2] + p3[2];
+            /* Put it in order: the far ones first. */
+            int k = n++;
+            while (k > 0 && depth[order[k - 1]] < depth[q]) {
+                order[k] = order[k - 1];
+                k--;
+            }
+            order[k] = (u8)q;
+        }
+
+        /* Remove what this buffer had, then draw the squares. */
+        if (box[b][0] >= 0)
+            gfx_fill(box[b][0], box[b][1], box[b][2] + 1 - box[b][0], box[b][3] + 1 - box[b][1], BG);
+        int x0 = GFX_W, y0 = GFX_H, x1 = -1, y1 = -1;
+        for (int i = 0; i < n; i++) {
+            int q = order[i];
+            const s16 *a = scr[quad[q][0]], *bb = scr[quad[q][1]], *c = scr[quad[q][2]], *d = scr[quad[q][3]];
+            u8 col = (u8)(C_FIRST + qcol[q] * 8 + shade[q]);
+            gfx_triangle(a[0], a[1], bb[0], bb[1], c[0], c[1], col);
+            gfx_triangle(a[0], a[1], c[0], c[1], d[0], d[1], col);
+            for (int k = 0; k < 4; k++) {
+                const s16 *p = scr[quad[q][k]];
+                if (p[0] < x0) x0 = p[0];
+                if (p[0] > x1) x1 = p[0];
+                if (p[1] < y0) y0 = p[1];
+                if (p[1] > y1) y1 = p[1];
+            }
+        }
+        if (x1 >= 0) {
+            box[b][0] = (s16)(x0 < 0 ? 0 : x0);
+            box[b][1] = (s16)(y0 < 0 ? 0 : y0);
+            box[b][2] = (s16)(x1 >= GFX_W ? GFX_W - 1 : x1);
+            box[b][3] = (s16)(y1 >= GFX_H ? GFX_H - 1 : y1);
+        } else
+            box[b][0] = -1;
+        gfx_swap();
+        b ^= 1;
+    }
+}
+
 /* ------------------------------------------------------------------- menu */
 
 struct saver { const char *name; const char *about; void (*run)(int); int arg; };
@@ -429,6 +662,8 @@ static void run_trails(int arg) { trails(arg); }
 static void run_marquee(int arg) { (void)arg; marquee(); }
 /* Runs the pipes (arg is not used). */
 static void run_pipes(int arg) { (void)arg; pipes(); }
+/* Runs the flower box (arg is not used). */
+static void run_flowerbox(int arg) { (void)arg; flowerbox(); }
 
 static const struct saver savers[] = {
     { "Starfield", "Fly through the stars", run_stars, 0 },
@@ -436,6 +671,7 @@ static const struct saver savers[] = {
     { "Curves", "Curves with trails of colour", run_trails, 1 },
     { "Marquee", "Text that moves across the screen", run_marquee, 0 },
     { "Pipes", "Pipes that grow on a grid", run_pipes, 0 },
+    { "Flower Box", "A cube that opens like a flower", run_flowerbox, 0 },
 };
 #define NSAVERS ((int)(sizeof savers / sizeof savers[0]))
 
@@ -501,6 +737,13 @@ int main(void)
         return 1;
     seed ^= cdi_ticks();
     int sel = 0;
+#ifdef SAVER_FIRST
+    /* A test build starts saver SAVER_FIRST before it shows the menu. */
+    sel = SAVER_FIRST;
+    menu_palette();
+    blank();
+    savers[sel].run(savers[sel].arg);
+#endif
     for (;;) {
         sel = menu(sel);
         blank();

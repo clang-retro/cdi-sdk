@@ -94,6 +94,71 @@ static void fill_box(u8 *buf, int x, int y, int w, int h, u8 c)
     else cdi_fill_rect(row, w, h, c * 0x01010101u);
 }
 
+/* Fills a box of the back buffer with colour c, cut to the screen. The
+   box list does not get it, so gfx_restore() does not put it back. */
+void gfx_fill(int x, int y, int w, int h, u8 c)
+{
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > GFX_W) w = GFX_W - x;
+    if (y + h > GFX_H) h = GFX_H - y;
+    if (w <= 0 || h <= 0) return;
+    cdi_fill_rect(gfx_back() + y * GFX_W + x, w, h, c * 0x01010101u);
+}
+
+/* 65535 / d, for each height d of a triangle (0 when not set yet). */
+static u16 recip[1024];
+
+/* Returns the step of an edge for each row: dx / dy as a 16.16 value.
+   dy is 1 to 1023. */
+static s32 edge_step(int dx, int dy)
+{
+    if (!recip[dy]) recip[dy] = (u16)(65535u / (u32)dy);
+    u16 a = (u16)(dx < 0 ? -dx : dx);
+    s32 s = (s32)((u32)a * recip[dy]);              /* (one mulu) */
+    return dx < 0 ? -s : s;
+}
+
+/* Fills rows y to y + h - 1 between the edges xa and xb (16.16, with
+   their steps da and db), cut to the screen. */
+static void trap(int y, int h, s32 xa, s32 da, s32 xb, s32 db, u32 value)
+{
+    if (y < 0) {                                    /* skip the rows above the screen */
+        int skip = -y < h ? -y : h;
+        for (int i = 0; i < skip; i++) { xa += da; xb += db; }
+        y += skip; h -= skip;
+    }
+    if (y + h > GFX_H) h = GFX_H - y;
+    if (h > 0) cdi_trap(gfx_back() + y * GFX_W, h, xa, da, xb, db, value);
+}
+
+/* Fills the triangle with corners x0, y0 and x1, y1 and x2, y2 with colour
+   c, cut to the screen. A row has the pixels from the left edge to the
+   right edge. Two triangles that have an edge together do not leave a
+   gap. gfx_restore() does not know of it (as gfx_fill). */
+void gfx_triangle(int x0, int y0, int x1, int y1, int x2, int y2, u8 c)
+{
+    int t;
+    if (y0 > y1) { t = y0; y0 = y1; y1 = t; t = x0; x0 = x1; x1 = t; }
+    if (y1 > y2) { t = y1; y1 = y2; y2 = t; t = x1; x1 = x2; x2 = t; }
+    if (y0 > y1) { t = y0; y0 = y1; y1 = t; t = x0; x0 = x1; x1 = t; }
+    if (y2 <= y0 || y2 < 0 || y0 >= GFX_H || y2 - y0 > 1023) return;
+    u32 value = c * 0x01010101u;
+    s32 dl = edge_step(x2 - x0, y2 - y0);           /* the long edge, from y0 to y2 */
+    s32 xl = ((s32)x0 << 16) + 0x8000;
+    s32 xs = xl;
+    if (y1 > y0) {
+        s32 ds = edge_step(x1 - x0, y1 - y0);
+        trap(y0, y1 - y0, xl, dl, xs, ds, value);
+        for (int i = y0; i < y1; i++) xl += dl;     /* (no 32-bit multiply) */
+    }
+    if (y2 > y1) {
+        s32 ds = edge_step(x2 - x1, y2 - y1);
+        xs = ((s32)x1 << 16) + 0x8000;
+        trap(y1, y2 - y1, xl, dl, xs, ds, value);
+    }
+}
+
 /* the background into a box of the back buffer (already clipped) */
 static void restore_box(u8 *buf, int x, int y, int w, int h)
 {

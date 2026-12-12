@@ -16,6 +16,7 @@ jobs:
           sh -n build-libcxx.sh
           sh -n tests/run-tests.sh
           sh -n examples/kit/build.sh
+          sh -n tools/build-sdk-savers.sh
       - name: include/os9calls.h matches tools/gen-os9.py
         run: |
           python3 tools/gen-os9.py > include/os9calls.h

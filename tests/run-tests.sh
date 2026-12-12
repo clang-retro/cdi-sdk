@@ -15,6 +15,10 @@
 # MAME cdimono1 set), and mame and chdman are on PATH (or MAME and
 # CHDMAN are set), the 68000 modules also run on the player's CD-RTOS in
 # MAME, with tools/cdi-mame-run.py. cdi-sdk has no ROMs.
+#
+# If WIN32_SDK names a Win32 SDK of your own and SOFTGL a copy of
+# clang-retro/softgl, the MAME checks also build and run the Flower Box
+# screen saver of the SDK (tools/build-sdk-savers.sh).
 set -e
 here=$(cd "$(dirname "$0")/.." && pwd)
 CC=${CC:-clang}
@@ -141,13 +145,23 @@ if [ -n "${CDI_ROMPATH:-}" ]; then
   if [ -n "$kit" ]; then
     kcheck cdi-kit-hello "$out/kit/hello" 30 "" CDI_HELLO.APP
     # The menu, then each saver: button 1 starts a saver and stops it.
-    kcheck cdi-kit-savers "$out/kit/savers" 30,34,40,46,52,58 \
-      "31:0.5:b1;35:0.5:b1;36:0.3:down;37:0.5:b1;41:0.5:b1;42:0.3:down;43:0.5:b1;47:0.5:b1;48:0.3:down;49:0.5:b1;53:0.5:b1;54:0.3:down;55:0.5:b1" \
+    kcheck cdi-kit-savers "$out/kit/savers" 30,34,40,46,52,58,64 \
+      "31:0.5:b1;35:0.5:b1;36:0.3:down;37:0.5:b1;41:0.5:b1;42:0.3:down;43:0.5:b1;47:0.5:b1;48:0.3:down;49:0.5:b1;53:0.5:b1;54:0.3:down;55:0.5:b1;59:0.5:b1;60:0.3:down;61:0.5:b1" \
       CDI_SAVERS.APP
     if [ -f "$out/kit/rockrun/CDI_GAME.APP" ]; then
       kcheck cdi-kit-rockrun "$out/kit/rockrun" 30,40 "31:0.3:b1;34:2:right;35:0.2:b1" \
         CDI_GAME.APP GFX.BIN SFX.BIN MUSIC.RTF FLIGHT.RTF
       kcheck cdi-kit-bench "$out/kit/bench" 44 "" CDI_BENCH.APP GFX.BIN
+    fi
+    # The Flower Box of a Win32 SDK of your own, over softgl
+    # (tools/build-sdk-savers.sh). The event at 29 s stops the clicks
+    # that start the program. Each frame takes some seconds.
+    if [ -n "$WIN32_SDK" ] && [ -n "$SOFTGL" ] &&
+       CC="$CC" SYSROOT="$SYSROOT" sh "$here/tools/build-sdk-savers.sh" --sdk "$WIN32_SDK" \
+         --softgl "$SOFTGL" --out "$out/sdk-savers" >"$out/sdk-savers.log" 2>&1; then
+      kcheck cdi-sdk-flwbox "$out/sdk-savers" 60 "29:0.1:left" CDI_FLWBOX.APP
+    elif [ -n "$WIN32_SDK" ]; then
+      bad cdi-sdk-flwbox-build; tail -5 "$out/sdk-savers.log"
     fi
   fi
 fi

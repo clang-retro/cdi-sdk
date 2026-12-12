@@ -193,3 +193,65 @@ cdi_fill_rect:
 	bpl	1b
 	movem.l	(%sp)+,%d2-%d7/%a2-%a6
 	rts
+
+/*
+ * void cdi_trap(u8 *row, int h, s32 xa, s32 da, s32 xb, s32 db, u32 value):
+ * fills h rows from row (the start of a row of the screen). In each row
+ * it fills the pixels from xa to xb (16.16 values, in any order, both
+ * included) cut to the screen, then adds da to xa and db to xb. value
+ * has the colour 4 times. h is more than 0. This is the inner loop of
+ * gfx_triangle.
+ */
+	.globl	cdi_trap
+	.type	cdi_trap,@function
+cdi_trap:
+	movem.l	%d2-%d7,-(%sp)		/* 24 bytes */
+	move.l	(28,%sp),%a0		/* row */
+	move.l	(32,%sp),%d0		/* h */
+	move.l	(36,%sp),%d1		/* xa */
+	move.l	(40,%sp),%d2		/* da */
+	move.l	(44,%sp),%d3		/* xb */
+	move.l	(48,%sp),%d4		/* db */
+	move.l	(52,%sp),%d5		/* value */
+1:	move.l	%d1,%d6			/* the left and the right pixel */
+	swap	%d6
+	ext.l	%d6
+	move.l	%d3,%d7
+	swap	%d7
+	ext.l	%d7
+	cmp.l	%d6,%d7
+	bge	2f
+	move.l	%d6,%a1			/* (in the other order) */
+	move.l	%d7,%d6
+	move.l	%a1,%d7
+2:	cmpi.l	#0,%d6			/* cut to the screen */
+	bge	3f
+	moveq	#0,%d6
+3:	cmpi.l	#SW-1,%d7
+	ble	4f
+	move.l	#SW-1,%d7
+4:	sub.l	%d6,%d7			/* the pixels, less 1 */
+	bmi	9f
+	lea	(0,%a0,%d6.l),%a1
+	add.l	#1,%d7
+	move.l	%a1,%d6
+	btst	#0,%d6
+	beq	5f
+	move.b	%d5,(%a1)+		/* to an even address */
+	sub.l	#1,%d7
+5:	move.l	%d7,%d6
+	lsr.l	#2,%d6
+	and.l	#3,%d7
+	bra	62f
+61:	move.l	%d5,(%a1)+
+62:	dbra_	6, 61b
+	bra	72f
+71:	move.b	%d5,(%a1)+
+72:	dbra_	7, 71b
+9:	lea	(SW,%a0),%a0
+	add.l	%d2,%d1
+	add.l	%d4,%d3
+	sub.l	#1,%d0
+	bne	1b
+	movem.l	(%sp)+,%d2-%d7
+	rts

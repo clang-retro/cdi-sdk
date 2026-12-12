@@ -24,6 +24,9 @@ nav:
   - "Home": index.md
   - "Using the SDK": using.md
   - "Running programs": running.md
+  - "libcdi: display, controller, sound": libcdi.md
+  - "Assets and Bridge discs": assets.md
+  - "CD-i hardware": hardware.md
   - "Building the sysroot": building.md
   - "The program module format": modules.md
   - "Not there yet": status.md

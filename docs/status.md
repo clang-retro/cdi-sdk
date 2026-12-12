@@ -1,10 +1,15 @@
 # What's not there yet
 
-- CD-i media: the UCM (video and graphics), the CDFM (disc and audio)
-  and the pointer device. You can make these calls with `os9_getstt()`
-  and `os9_setstt()`. But the SDK does not have headers with their
-  function codes and structures yet.
-- Real-time files (interleaved audio and video sectors) on a disc image.
+- Headers for the UCM (video and graphics) and CDFM (disc and audio)
+  calls. [libcdi](libcdi.md) operates the video chip, the pointer, the
+  audio processor and the streams for you. For other calls, use
+  `os9_getstt()` and `os9_setstt()` with the codes in `<os9.h>`.
+- Real-time files on a CD-i format disc (`mkcdi.py`). `mkbridge.py`
+  writes them on a CD-i Bridge disc.
+- Fast text drawing in libcdi. The text loop is in C, and clang makes it
+  slower than GCC does (see [libcdi](libcdi.md#speed)).
+- Plane B of the display, and NTSC players. libcdi uses plane A at
+  384 x 280 (PAL).
 - A data area larger than 64K.
 - Trap handler modules, subroutine modules, device drivers and file
   managers. The startup code makes program modules only.

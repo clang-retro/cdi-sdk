@@ -9,5 +9,16 @@ compile a program with the SDK and parts of the SDK go into the program,
 the LLVM exception lets you distribute the program without the notices
 that sections 4(a), 4(b) and 4(d) of the license ask for.
 
+Some files come from the
+[CD-i toolkit](https://github.com/mi16jamie-cmyk/cd-i-Toolkit) and are
+under the MIT license. Their full text is in
+[lib/kit/LICENSE](../lib/kit/LICENSE). These files are `include/cdi.h`,
+the files in `lib/kit` and `examples/kit`, and `mkgfx.py`, `mksfx.py`,
+`adpcm.py`, `mkstream.py`, `mkpatch.py`, `mkfont.py` and `mkbridge.py`
+in `tools`. Each of these files has an `SPDX-License-Identifier: MIT`
+line. The MIT license lets you distribute programs that contain libcdi.
+Keep the copyright notice and the license text with copies of the
+source.
+
 Each contributor keeps the copyright in their own work and contributes
 it under the same license; see [CONTRIBUTING.md](../CONTRIBUTING.md).

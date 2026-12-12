@@ -24,9 +24,14 @@ The SDK has these parts:
 - `<os9.h>`. This header has the error codes, the `I$GetStt` and
   `I$SetStt` codes, the module header and the helper functions of
   `libcdi.a`.
+- `<cdi.h>` and [libcdi](libcdi.md): the display, the controller, sound
+  effects, and video and music from the disc. They come from the CD-i
+  toolkit.
 - Examples, and `os9run`, a small OS-9 emulator for tests.
 - `mkcdi`, which makes CD-i disc images, and `cdi-mame-run`, which runs a
   program on CD-RTOS in MAME (with player ROMs that you supply).
+- [Asset tools](assets.md) for pictures, sounds, streams, CD-i Bridge
+  discs and patches.
 
 ## Supported targets
 

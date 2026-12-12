@@ -15,13 +15,18 @@ jobs:
           sh -n build-sysroot.sh
           sh -n build-libcxx.sh
           sh -n tests/run-tests.sh
+          sh -n examples/kit/build.sh
       - name: include/os9calls.h matches tools/gen-os9.py
         run: |
           python3 tools/gen-os9.py > include/os9calls.h
           git diff --exit-code include/os9calls.h
       - name: Python syntax
-        run: python3 -m py_compile tools/gen-os9.py tools/os9run.py tools/mkcdi.py tools/cdi-mame-run.py
+        run: python3 -m py_compile tools/*.py examples/kit/rockrun/make_assets.py
       - name: mkcdi makes a disc image
         run: |
           python3 tools/mkcdi.py -o /tmp/disc README.md=CDI/readme
           test "$(stat -c %s /tmp/disc.bin)" -eq $((300 * 2352))
+      - name: mkbridge makes a Bridge disc image
+        run: |
+          python3 tools/mkbridge.py /tmp/bridge README README.md
+          test -s /tmp/bridge.bin && grep -q MODE2/2352 /tmp/bridge.cue

@@ -1,0 +1,33 @@
+# The documentation site: https://clang-retro.github.io/cdi-sdk/
+# Build it with `pip install -r .docs/requirements.txt` and `mkdocs serve`.
+INHERIT: .docs/base.yml
+site_name: CD-i SDK
+site_description: Philips CD-i and OS-9/68K programs with clang
+site_url: https://clang-retro.github.io/cdi-sdk/
+repo_url: https://github.com/clang-retro/cdi-sdk
+repo_name: clang-retro/cdi-sdk
+edit_uri: ""
+hooks:
+  - .docs/hooks.py
+
+extra:
+  retro:
+    doxygen: .docs/Doxyfile
+    github: clang-retro/cdi-sdk
+    branch: main
+    pages:
+      README.md: index.md
+      README.md#license: license.md
+      CONTRIBUTING.md: contributing.md
+
+nav:
+  - "Home": index.md
+  - "Using the SDK": using.md
+  - "Running programs": running.md
+  - "Building the sysroot": building.md
+  - "The program module format": modules.md
+  - "Not there yet": status.md
+  - "Contributing": contributing.md
+  - "License": license.md
+  - API reference: api/index.html
+  - "All clang-retro projects": https://clang-retro.github.io/

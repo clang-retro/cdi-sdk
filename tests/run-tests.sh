@@ -1,0 +1,60 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# Copyright (c) 2026 clang-retro contributors
+#
+# Build the examples and run them in tools/os9run.py, a user-mode OS-9
+# harness on an emulated 68000 (pip install unicorn).
+#
+#   CC=.../bin/clang tests/run-tests.sh [OUT]
+#
+# CC is clang from the clang-retro toolchain (with the m68k-cdi sysroot in
+# place, or SYSROOT set). OUT (default ./tests-out) gets the modules and
+# their output.
+set -e
+here=$(cd "$(dirname "$0")/.." && pwd)
+CC=${CC:-clang}
+out=${1:-$PWD/tests-out}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+flags="--target=m68k-cdi ${SYSROOT:+--sysroot=$SYSROOT}"
+run="python3 $here/tools/os9run.py"
+fail=0
+
+# Prints a line for a check that passed.
+ok() { echo "ok   $*"; }
+# Prints a line for a check that failed and records the failure.
+bad() { echo "FAIL $*"; fail=1; }
+
+# Build.
+for cpu in 68000 68020; do
+  for opt in -O0 -O2 -Os; do
+    n=$cpu$opt
+    $CC $flags -mcpu=$cpu $opt -Wall "$here/examples/abitest.c" -o "$out/abi$n" &&
+      ok "build abitest $n" || bad "build abitest $n"
+  done
+done
+$CC $flags -Os -Wall "$here/examples/hello.c" -o "$out/hello" && ok "build hello" || bad "build hello"
+$CC $flags -Os -Wall "$here/examples/sysinfo.c" -o "$out/sysinfo" && ok "build sysinfo" || bad "build sysinfo"
+
+# Runs a module in os9run (in OUT, so that its files go there) and looks
+# for the text in its output: check NAME TEXT MODULE [PARAMETERS...]
+check() {
+  name=$1 text=$2
+  shift 2
+  if (cd "$out" && $run "$@") >"$out/$name.log" 2>&1 &&
+     grep -q "$text" "$out/$name.log" && ! grep -q FAIL "$out/$name.log"; then
+    ok "$name"
+  else
+    bad "$name"; tail -5 "$out/$name.log"
+  fi
+}
+
+check hello "Hello from clang on OS-9 (hello)" "$out/hello" one two
+check hello-args "arg 2: two" "$out/hello" one two
+check sysinfo "sysinfo done" "$out/sysinfo"
+for cpu in 68000 68020; do
+  for opt in -O0 -O2 -Os; do
+    check "abitest-$cpu$opt" "abitest:" --cpu $cpu "$out/abi$cpu$opt"
+  done
+done
+exit $fail

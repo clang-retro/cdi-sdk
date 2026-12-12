@@ -6,8 +6,8 @@ The CD-i SDK lets you make programs for the Philips CD-i with clang from
 [clang-retro/llvm](https://github.com/clang-retro/llvm). The programs are
 OS-9/68K program modules. They operate on CD-RTOS, the OS-9 of the CD-i,
 and on other OS-9/68K systems. The SDK has a C library and all of the
-OS-9 system calls. We wrote all of its files, so you can redistribute
-them.
+OS-9 system calls, and libc++ from LLVM for C++. We wrote all of the
+files of this repository, so you can redistribute them.
 
 ## Quick start
 

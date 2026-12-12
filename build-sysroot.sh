@@ -3,18 +3,22 @@
 # Copyright (c) 2026 clang-retro contributors
 #
 # Build the m68k-cdi sysroot: picolibc with its OS-9 layer, the compiler-rt
-# builtins, the OS-9 headers (os9.h, os9calls.h) and libcdi.a, all for the
-# 68000 (the SCC68070 of the CD-i runs 68000 code).
+# builtins, the OS-9 headers (os9.h, os9calls.h), libcdi.a and the C++
+# libraries (build-libcxx.sh), all for the 68000 (the SCC68070 of the CD-i
+# runs 68000 code).
 #
 #   BIN=... LLVM_SRC=... PICOLIBC_SRC=... ./build-sysroot.sh OUT
 #
 #   BIN           directory with clang, llvm-ar and the other LLVM tools
-#   LLVM_SRC      clang-retro/llvm checkout (compiler-rt)
+#   LLVM_SRC      clang-retro/llvm checkout (compiler-rt, and runtimes,
+#                 libcxx, libcxxabi and libunwind for C++)
 #   PICOLIBC_SRC  clang-retro/picolibc checkout
 #   WORK          build directory (default: ./build-cdi)
+#   CXX           "no" to leave out the C++ libraries
 #
 # OUT gets include/, lib/crt0.o, lib/os9.ld, lib/libc.a, lib/libm.a,
-# lib/libcdi.a and lib/libclang_rt.builtins.a. Everything in it can be
+# lib/libcdi.a, lib/libclang_rt.builtins.a, and include/c++/v1,
+# lib/libc++.a, lib/libc++abi.a and lib/eh/. Everything in it can be
 # redistributed.
 set -e
 out=${1:?usage: build-sysroot.sh OUT}
@@ -74,4 +78,9 @@ for f in "$here"/lib/*.c "$here"/lib/*.S; do
 done
 rm -f "$out/lib/libcdi.a"
 "$BIN/llvm-ar" rcs "$out/lib/libcdi.a" "$WORK"/cdi/*.o
+
+# The C++ libraries (libc++, libc++abi, libunwind), unless CXX=no.
+if [ "${CXX:-yes}" != no ]; then
+  BIN=$BIN LLVM_SRC=$LLVM_SRC WORK=$WORK sh "$here/build-libcxx.sh" "$out"
+fi
 echo "sysroot written to $out"

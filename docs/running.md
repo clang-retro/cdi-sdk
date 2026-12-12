@@ -22,6 +22,8 @@ sectors) yet.
 
 Obey these rules for a module on a CD-i disc:
 
+- Give the module a name that has only letters, digits, `_`, `.` and
+  `$`. OS-9 file names cannot have `-`.
 - Give the module a name that is not the name of a module in the player
   ROM. For example, `nvr` is the NVRAM device descriptor. If the names
   are the same, the player starts the ROM module and not your module.

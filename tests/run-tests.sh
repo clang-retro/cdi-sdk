@@ -41,6 +41,23 @@ done
 $CC $flags -Os -Wall "$here/examples/hello.c" -o "$out/hello" && ok "build hello" || bad "build hello"
 $CC $flags -Os -Wall "$here/examples/sysinfo.c" -o "$out/sysinfo" && ok "build sysinfo" || bad "build sysinfo"
 
+# C++, if the sysroot has libc++: without exceptions (the default), and
+# with exceptions and RTTI. CXX is clang++ (default: next to CC).
+CXX=${CXX:-$(dirname "$CC")/clang++}
+cxx=
+if $CXX $flags -Os -Wall "$here/examples/cxxtest.cpp" -o "$out/cxxtest" 2>"$out/cxxtest.build"; then
+  cxx=1
+  ok "build cxxtest"
+  for opt in -O0 -O2 -Os; do
+    $CXX $flags $opt -Wall -fexceptions -frtti "$here/examples/cxxeh.cpp" -o "$out/cxxeh$opt" &&
+      ok "build cxxeh $opt" || bad "build cxxeh $opt"
+  done
+elif grep -q "'algorithm' file not found" "$out/cxxtest.build"; then
+  echo "skip C++: the sysroot has no libc++"
+else
+  bad "build cxxtest"; tail -5 "$out/cxxtest.build"
+fi
+
 # Runs a module in os9run (in OUT, so that its files go there) and looks
 # for the text in its output: check NAME TEXT MODULE [PARAMETERS...]
 check() {
@@ -57,6 +74,12 @@ check() {
 check hello "Hello from clang on OS-9 (hello)" "$out/hello" one two
 check hello-args "arg 2: two" "$out/hello" one two
 check sysinfo "sysinfo done" "$out/sysinfo"
+if [ -n "$cxx" ]; then
+  check cxxtest "cxxtest: .* 0 failures" "$out/cxxtest"
+  for opt in -O0 -O2 -Os; do
+    check "cxxeh$opt" "cxxeh: .* 0 failures" "$out/cxxeh$opt"
+  done
+fi
 for cpu in 68000 68020; do
   for opt in -O0 -O2 -Os; do
     check "abitest-$cpu$opt" "abitest:" --cpu $cpu "$out/abi$cpu$opt"
@@ -64,7 +87,8 @@ for cpu in 68000 68020; do
 done
 # On the CD-i player (CD-RTOS in MAME). The 68070 runs 68000 code only.
 # Module names must not be the names of modules in the player ROM (such
-# as nvr), so the modules get names of their own.
+# as nvr), and OS-9 file names can't have "-", so the modules get names of
+# their own.
 if [ -n "${CDI_ROMPATH:-}" ]; then
   mame=${MAME:-$(command -v mame || echo /usr/games/mame)}
   chdman=${CHDMAN:-chdman}
@@ -84,5 +108,10 @@ if [ -n "${CDI_ROMPATH:-}" ]; then
     $CC $flags -mcpu=68000 -$opt -Wall "$here/examples/abitest.c" -o "$out/abitst$opt"
     mcheck "cdi-abitest-$opt" "0 failures" "$out/abitst$opt"
   done
+  if [ -n "$cxx" ]; then
+    mcheck cdi-cxxtest "0 failures" "$out/cxxtest"
+    $CXX $flags -Os -Wall -fexceptions -frtti "$here/examples/cxxeh.cpp" -o "$out/cxxehOs"
+    mcheck cdi-cxxeh "0 failures" "$out/cxxehOs"
+  fi
 fi
 exit $fail

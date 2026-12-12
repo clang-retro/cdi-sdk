@@ -66,6 +66,36 @@ software.
   disk (RBF) are binary: there is no translation.
 - `stdin`, `stdout` and `stderr` are paths 0, 1 and 2.
 
+## C++ programs
+
+Compile a C++ program with `clang++`:
+
+    clang++ --target=m68k-cdi -O2 game.cpp -o game
+
+The C++ library is libc++, with libc++abi. It has the containers,
+strings, algorithms, iostreams, `<format>` and `<filesystem>`. It has no
+threads and no time zone database.
+
+By default, C++ exceptions and RTTI are off, because the CD-i has 1M of
+RAM. To use them, add `-fexceptions -frtti`:
+
+    clang++ --target=m68k-cdi -O2 -fexceptions -frtti game.cpp -o game
+
+With `-fexceptions`, the driver links the libraries of `lib/eh` and
+libunwind. The unwind tables go in the data area, because they hold
+absolute addresses. libunwind relocates them when the program first
+throws an exception.
+
+Obey these size limits:
+
+- The data area can be at most 64K. The unwind tables use some of it.
+- The linker removes the functions that a program does not use. A
+  program with containers and strings is approximately 35K. Iostreams
+  add approximately 150K, for the locales. Use `printf` if memory is
+  small.
+- Exceptions and RTTI add approximately 60K of code: libunwind, the
+  exception support of libc++abi and the parts of libc++ that throw.
+
 ## System calls
 
 `#include <os9calls.h>` and call `os9_open()`, `os9_read()`,

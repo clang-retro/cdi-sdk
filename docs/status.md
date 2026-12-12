@@ -8,7 +8,8 @@
 - A data area larger than 64K.
 - Trap handler modules, subroutine modules, device drivers and file
   managers. The startup code makes program modules only.
-- FPU code, and C++ (libc++).
+- FPU code, and C++ threads.
+- Loading of C++ code modules from the disc when the program needs them.
 
 ## Values not examined on CD-RTOS
 

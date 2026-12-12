@@ -4,18 +4,22 @@
   and the pointer device. You can make these calls with `os9_getstt()`
   and `os9_setstt()`. But the SDK does not have headers with their
   function codes and structures yet.
-- A tool to make a CD-i disc image.
+- Real-time files (interleaved audio and video sectors) on a disc image.
 - A data area larger than 64K.
 - Trap handler modules, subroutine modules, device drivers and file
   managers. The startup code makes program modules only.
 - FPU code, and C++ (libc++).
 
-## Values not examined on real hardware
+## Values not examined on CD-RTOS
 
 The system call codes and the error codes come from the OS-9 Technical
-Manual (version 2.4). The SDK has not operated on a real CD-i player
-yet. The tests use os9run, which follows the manual. These call codes
-come from one source only: `F$Mem`, `F$SSpd`, `F$SchBit`, `F$AllBit`,
+Manual (version 2.4). The examples operate on CD-RTOS in MAME (the
+`cdimono1` machine, CD-i 220 ROMs): `hello`, `sysinfo` and `abitest`
+at `-O0`, `-O2` and `-Os` give the correct output. These tests use the
+calls of the C library: I/O paths, memory, time, signals and process
+information. The SDK has not operated on a real CD-i player yet.
+
+These call codes come from one source only: `F$Mem`, `F$SSpd`, `F$SchBit`, `F$AllBit`,
 `F$DelBit`, `F$DFork`, `F$DExec`, `F$DExit`, `F$UAcct`, `F$CCtl` and
 `F$Trans`. The subcodes of `F$Event` and `F$Alarm` are not in the
 headers yet.

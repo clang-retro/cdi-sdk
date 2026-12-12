@@ -52,6 +52,8 @@ picture or black shows through it.
 | `void gfx_clear_both(u8 colour)` | Fills the two buffers. It swaps one time. |
 | `void gfx_rect(x, y, w, h, colour)` | Draws a filled rectangle. |
 | `void gfx_pixel(x, y, colour)` | Draws one pixel. |
+| `void gfx_fill(x, y, w, h, colour)` | Fills a box fast, cut to the screen. `gfx_restore` does not know of it. Use it in programs that draw into `gfx_back()` themselves. |
+| `void gfx_triangle(x0, y0, x1, y1, x2, y2, colour)` | Fills a triangle fast, cut to the screen. `gfx_restore` does not know of it. Two triangles that have an edge together do not leave a gap. |
 | `void gfx_window(x, y, w, h)` | Cuts all drawing (but not labels) to this box. `gfx_window(0, 0, GFX_W, GFX_H)` removes the limit. |
 
 The library keeps a list of the boxes that it draws into each buffer.
@@ -192,10 +194,13 @@ and their disc images.
 
 - `hello`: text and a box that you move.
 - `savers`: screen savers with a menu. Starfield, Polygons, Curves,
-  Marquee and Pipes are our versions of the classic effects. Move up and
-  down to select a saver, and push button 1 to start it. Push a button
-  in a saver to go back to the menu. The savers draw into the back
-  buffer directly, and remove what they drew two frames before.
+  Marquee, Pipes and Flower Box are our versions of the classic effects.
+  Move up and down to select a saver, and push button 1 to start it.
+  Push a button in a saver to go back to the menu. The savers draw into
+  the back buffer directly, and remove what they drew two frames before.
+  Flower Box is a cube with checks that turns. It changes to a ball, and
+  its faces open out and close like a flower. It uses fixed-point values
+  and `gfx_triangle`, and it shows about 3 frames each second.
 - `rockrun`: Rock Run, a small game that uses all of the library.
   `make_assets.py` makes its pictures, sounds and video.
 - `bench`: the times of the drawing functions.

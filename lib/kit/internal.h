@@ -32,6 +32,7 @@ void cdi_fill(void *dst, u32 bytes, u32 value);
 void cdi_fill_rect(u8 *dst, int w, int h, u32 value);
 void cdi_copy(const u8 *src, int srcw, u8 *dst, int w, int h);
 void cdi_runs(const u8 *src, const u16 *runs, u8 *dst, int h, int srcw);
+void cdi_trap(u8 *row, int h, s32 xa, s32 da, s32 xb, s32 db, u32 value);
 
 /* video.c: the buffer that the program draws into (0 or 1). */
 int kit_back_index(void);

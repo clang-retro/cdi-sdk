@@ -26,6 +26,7 @@ nav:
   - "Running programs": running.md
   - "libcdi: display, controller, sound": libcdi.md
   - "Assets and Bridge discs": assets.md
+  - "Screen savers from a Win32 SDK": sdk-samples.md
   - "CD-i hardware": hardware.md
   - "Building the sysroot": building.md
   - "The program module format": modules.md

@@ -75,6 +75,14 @@ void gfx_rect(int x, int y, int w, int h, u8 colour);
 void gfx_window(int x, int y, int w, int h);   /* drawing is cut to this box
                                    (labels aren't); gfx_window(0, 0, GFX_W, GFX_H) = all */
 void gfx_pixel(int x, int y, u8 colour);
+/* For programs that draw into gfx_back() themselves: a fast fill of a box
+ * of the back buffer, cut to the screen. gfx_restore() does not know of
+ * it. h = 1 fills a part of a row (a span of a polygon). */
+void gfx_fill(int x, int y, int w, int h, u8 colour);
+/* A fast filled triangle in the back buffer, cut to the screen.
+ * gfx_restore() does not know of it (as gfx_fill). Two triangles that
+ * have an edge together leave no gap. */
+void gfx_triangle(int x0, int y0, int x1, int y1, int x2, int y2, u8 colour);
 
 /* images: from a bank made by mkgfx.py (its palette + its pictures) */
 struct gfx_bank;

@@ -22,6 +22,7 @@ extra:
 
 nav:
   - "Home": index.md
+  - "Installing": install.md
   - "Using the SDK": using.md
   - "Running programs": running.md
   - "libcdi: display, controller, sound": libcdi.md

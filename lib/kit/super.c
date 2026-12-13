@@ -26,6 +26,7 @@
 #define FMV_DECOFF 0xE0407C
 #define FMV_PICS   0xE040A4
 #define FMV_SYSCMD 0xE040C0
+#define FMV_STRM   0xE040C4
 #define FMV_VIDCMD 0xE040C2
 /* The audio decoder. */
 #define FMA_CMD    0xE03000
@@ -66,6 +67,8 @@ static void fmv_init(void)
     REG32(FMV_DECWIN) = kit_st.decwin;
     REG32(FMV_SCRPOS) = kit_st.scrpos;
     REG16(FMV_VIDCMD) = 0x0008;
+    REG16(FMV_STRM) = 0;            /* video stream 0 (packets 0xE0) */
+    kit_st.vstream = 0xE0;
     kit_st.play = 0;
     kit_st.init = 1;
 }
@@ -78,7 +81,7 @@ static void feed(void)
     if (!kit_st.init)
         return;
     for (int left = kit_st.npcl; left > 0; left--) {
-        if (!(REG16(FMV_STS) & 0x20))           /* the decoder is full */
+        if (!(REG16(FMV_STS) & 0x2000))         /* the decoder is full */
             break;
         u8 *c = kit_st.pcl + kit_st.idx * PCLSZ;
         if (!(c[PCL_CTRL] & 1))                 /* the cell is not filled */
@@ -96,10 +99,17 @@ static void feed(void)
         REG8(DMA1_OCR) = 0x12;
         REG8(DMA1_DCR) = 0x30;
         REG8(DMA1_CCR) = 0x80;
-        if ((id & 0xE0) == 0xC0)
+        if ((id & 0xE0) == 0xC0) {
             REG16(FMA_CMD) = 0x8000;
-        else
+        } else {
+            /* The video decoder takes only one video stream (0xE0 to
+               0xEF). A still picture can be on stream 0xE1 or 0xE2. */
+            if ((id & 0xF0) == 0xE0 && id != kit_st.vstream) {
+                kit_st.vstream = id;
+                REG16(FMV_STRM) = id & 0x0F;
+            }
             REG16(FMV_SYSCMD) = 0x8000;
+        }
         u32 t = 200000;
         while (!(REG8(DMA1_CSR) & 0x80) && --t)
             ;

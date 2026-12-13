@@ -37,16 +37,23 @@ void cdi_trap(u8 *row, int h, s32 xa, s32 da, s32 xb, s32 db, u32 value);
 /* video.c: the buffer that the program draws into (0 or 1). */
 int kit_back_index(void);
 
+/* A ring of play control list (PCL) cells, one sector each. */
+struct kit_ring {
+    u8 *pcl;      /* the cells */
+    u16 idx;      /* the next cell to look at */
+    u16 npcl;     /* cells in the ring (a power of 2), or 0 when not used */
+};
+
 /* The stream state that the supervisor code uses (super.c). */
+#define KIT_RINGS 2
 struct kit_stream {
-    u16 idx;      /* the next cell of the ring to look at */
+    struct kit_ring ring[KIT_RINGS];    /* 0: video or data sectors; 1: audio sectors */
     u16 play;     /* 1 when the video decoder plays */
+    u16 still;    /* 1: a still picture; 2: it has all come, show it */
     u8  vstream;  /* the video stream that the decoder takes (0xE0..0xEF) */
     u16 init;     /* 1 when feeding is on */
-    u16 npcl;     /* cells in the ring (a power of 2) */
     u32 fed;      /* sectors given to the cartridge */
     u32 waits;    /* DMA time-outs */
-    u8 *pcl;      /* the ring of play control list cells */
     u32 decwin;   /* decoder window: lines << 16 | width */
     u32 scrpos;   /* picture position on the screen: y << 16 | x */
     u16 ended;    /* (not used) */

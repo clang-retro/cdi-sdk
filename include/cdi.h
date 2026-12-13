@@ -130,10 +130,22 @@ void sfx_stop(void);
  *                 the sound chip plays it by itself (but sound effects use
  *                 the same chip: one or the other at a time)
  * A file may hold both (an MPEG picture with ADPCM sound): pass both flags.
+ *
+ * stream_play() takes the sectors of channel 0 whose submode is data (the
+ * files of mkstream.py). stream_play_part() takes MPEG sectors whose
+ * submode is video or audio, as on a Video CD: the sectors first to
+ * first + sectors - 1 of the file (sectors 0: to the end), on the channels
+ * whose bits are set in the channels mask (bit n = channel n).
+ *   STREAM_STILL  with STREAM_MPEG: the part is a still picture; it shows
+ *                 when all of it has come (when stream_ended() gives 1),
+ *                 and it stays after stream_stop()
  */
 #define STREAM_MPEG  1
 #define STREAM_ADPCM 2
+#define STREAM_STILL 4
 int  stream_play(const char *name, int flags);    /* 0 on success */
+int  stream_play_part(const char *name, u32 first, u32 sectors, u32 channels,
+                      int flags);                 /* 0 on success */
 void stream_feed(void);             /* (gfx_swap also feeds while it waits) */
 void stream_stop(void);
 int  stream_ended(void);            /* 1 once the whole file has played */

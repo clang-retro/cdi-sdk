@@ -73,54 +73,78 @@ static void fmv_init(void)
     kit_st.init = 1;
 }
 
-/* Gives each sector that is in the ring to the cartridge by DMA: an MPEG
-   audio packet to the audio decoder, all else to the video decoder. Tells
-   the video decoder to play when it has 5 pictures. */
+/* Sends one 2324-byte MPEG pack to the cartridge by DMA channel 1: an
+   audio packet (stream 0xC0 to 0xDF) to the audio decoder, all else to the
+   video decoder. */
+static void send_pack(u8 *buf)
+{
+    /* The stream id after the pack header, and after the system header if
+       there is one. */
+    u8 id = buf[15];
+    if (id == 0xBB) {
+        u16 skip = 18 + *(u16 *)(buf + 16);
+        id = skip + 4 <= 2324 ? buf[skip + 3] : 0;
+    }
+    REG8(DMA1_CSR) = 0xFF;
+    REG32(DMA1_MAC) = (u32)buf;
+    REG16(DMA1_MTC) = 2324 / 2;
+    REG8(DMA1_SCR) = 0x04;
+    REG8(DMA1_OCR) = 0x12;
+    REG8(DMA1_DCR) = 0x30;
+    REG8(DMA1_CCR) = 0x80;
+    if ((id & 0xE0) == 0xC0) {
+        REG16(FMA_CMD) = 0x8000;
+    } else {
+        /* The video decoder takes only one video stream (0xE0 to 0xEF).
+           A still picture can be on stream 0xE1 or 0xE2. */
+        if ((id & 0xF0) == 0xE0 && id != kit_st.vstream) {
+            kit_st.vstream = id;
+            REG16(FMV_STRM) = id & 0x0F;
+        }
+        REG16(FMV_SYSCMD) = 0x8000;
+    }
+    u32 t = 200000;
+    while (!(REG8(DMA1_CSR) & 0x80) && --t)
+        ;
+    if (!t)
+        kit_st.waits++;
+}
+
+/* Gives each sector that is in the rings to the cartridge. The rings are
+   taken in turn, so that video and audio stay together. A sector that is
+   not an MPEG pack (an empty sector) is dropped. A sector shorter than a
+   pack (an audio sector has 2304 bytes) is filled with zeros. Tells the
+   video decoder to play when it has 5 pictures, or 1 for a still picture
+   that has all come. */
 static void feed(void)
 {
     if (!kit_st.init)
         return;
-    for (int left = kit_st.npcl; left > 0; left--) {
+    int idle = 0, r = 0, left = 64;             /* (at most 64 sectors a call) */
+    while (idle < KIT_RINGS && left > 0) {
+        struct kit_ring *g = &kit_st.ring[r];
+        r = (r + 1) % KIT_RINGS;
+        u8 *c = g->npcl ? g->pcl + g->idx * PCLSZ : 0;
+        if (!c || !(c[PCL_CTRL] & 1)) {         /* the cell is not filled */
+            idle++;
+            continue;
+        }
         if (!(REG16(FMV_STS) & 0x2000))         /* the decoder is full */
             break;
-        u8 *c = kit_st.pcl + kit_st.idx * PCLSZ;
-        if (!(c[PCL_CTRL] & 1))                 /* the cell is not filled */
-            break;
+        idle = 0;
+        left--;
         u8 *buf = *(u8 **)(c + PCL_BUF);
-        /* The stream id after the pack header, and after the system
-           header if there is one. 0xC0 to 0xDF is audio. */
-        u8 id = buf[15];
-        if (id == 0xBB)
-            id = buf[18 + *(u16 *)(buf + 16) + 3];
-        REG8(DMA1_CSR) = 0xFF;
-        REG32(DMA1_MAC) = (u32)buf;
-        REG16(DMA1_MTC) = 2324 / 2;
-        REG8(DMA1_SCR) = 0x04;
-        REG8(DMA1_OCR) = 0x12;
-        REG8(DMA1_DCR) = 0x30;
-        REG8(DMA1_CCR) = 0x80;
-        if ((id & 0xE0) == 0xC0) {
-            REG16(FMA_CMD) = 0x8000;
-        } else {
-            /* The video decoder takes only one video stream (0xE0 to
-               0xEF). A still picture can be on stream 0xE1 or 0xE2. */
-            if ((id & 0xF0) == 0xE0 && id != kit_st.vstream) {
-                kit_st.vstream = id;
-                REG16(FMV_STRM) = id & 0x0F;
-            }
-            REG16(FMV_SYSCMD) = 0x8000;
-        }
-        u32 t = 200000;
-        while (!(REG8(DMA1_CSR) & 0x80) && --t)
-            ;
-        if (!t)
-            kit_st.waits++;
+        for (u32 n = *(u32 *)(c + PCL_CNT); n < 2324; n++)
+            buf[n] = 0;
+        if (buf[0] == 0 && buf[1] == 0 && buf[2] == 1 && buf[3] == 0xBA)
+            send_pack(buf);
         *(u32 *)(c + PCL_CNT) = 0;
         c[PCL_CTRL] = 0;                        /* the cell goes back to the driver */
         kit_st.fed++;
-        kit_st.idx = (kit_st.idx + 1) & (kit_st.npcl - 1);
+        g->idx = (g->idx + 1) & (g->npcl - 1);
     }
-    if (!kit_st.play && REG16(FMV_PICS) >= 5) {
+    u16 pics = REG16(FMV_PICS);
+    if (!kit_st.play && (pics >= 5 || (kit_st.still == 2 && pics >= 1))) {
         REG16(FMV_SYSCMD) = 0x0008;
         REG16(FMV_VIDCMD) = 0x0420;
         kit_st.play = 1;

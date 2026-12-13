@@ -41,6 +41,7 @@ int kit_back_index(void);
 struct kit_stream {
     u16 idx;      /* the next cell of the ring to look at */
     u16 play;     /* 1 when the video decoder plays */
+    u8  vstream;  /* the video stream that the decoder takes (0xE0..0xEF) */
     u16 init;     /* 1 when feeding is on */
     u16 npcl;     /* cells in the ring (a power of 2) */
     u32 fed;      /* sectors given to the cartridge */

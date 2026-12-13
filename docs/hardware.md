@@ -118,7 +118,7 @@ The registers of the video decoder (words, except where the table tells
 | Address | Register | |
 |---|---|---|
 | `E04058` | Time code (long) | |
-| `E0405E` | Status | bit 5 = ready for a sector |
+| `E0405E` | Status | bit 13 (`2000`) = ready for a sector |
 | `E04060` | Interrupt enable | |
 | `E04074` | Picture position on the screen (long) | y << 16 \| x |
 | `E04078` | Decoder window (long) | lines << 16 \| width |
@@ -126,6 +126,7 @@ The registers of the video decoder (words, except where the table tells
 | `E040A4` | Pictures decoded | |
 | `E040C0` | System command | |
 | `E040C2` | Video command | |
+| `E040C4` | Video stream | 0 to 15: the decoder takes only packets `0xE0` + n |
 
 To reset the decoder, write the system commands `2000`, `0100` and
 `1000`. Then set the window and the position, and write the video
@@ -158,12 +159,20 @@ the audio decoder (`E03000`) if the stream identifier of the pack is
 from `0xC0` to `0xDF`. The identifier comes after the pack header and the
 system header (if there is one). Then wait for bit 7 of CSR (done).
 
+The video decoder takes only the packets of its video stream. A Video CD
+still picture is on stream `0xE1` or `0xE2`. Before the first pack of
+another stream, write the stream number to `E040C4`.
+
 If there is no cartridge, a read of `E0405E` causes a bus error. libcdi
 catches it to find the cartridge.
 
 MAME 0.264 (the version that the tests use) has the cartridge, but it does
 not show the MPEG picture under plane A. Colour 0 then shows as magenta.
-The programs operate correctly.
+Its status register is always 0, so no sector goes to the decoder.
+
+MAME from the master branch (December 2026) emulates the decoders of the
+cartridge (`-dvc vmpeg`). With it, the picture and the sound play. The
+status bit and the video stream register above come from tests with it.
 
 ## Bridge discs
 

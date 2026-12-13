@@ -135,6 +135,7 @@ program runs. Real-time files must be on a CD-i Bridge disc
 | Function | Description |
 |---|---|
 | `int stream_play("NAME.RTF", flags)` | Starts the file at its start. `STREAM_MPEG` sends MPEG video and audio to the cartridge (if there is no cartridge, the library ignores this flag). `STREAM_ADPCM` sends ADPCM sound to the audio processor. A file can have the two. Returns 0 if it is successful. |
+| `int stream_play_part(name, first, sectors, channels, flags)` | Starts a part of a file whose MPEG sectors have the video and the audio submodes, as on a Video CD. It plays the sectors from `first` (counted from 0) for `sectors` sectors (0: to the end of the file). It takes only the channels whose bits are set in `channels` (bit n = channel n). Video sectors go to a ring of 32 sectors and audio sectors to a ring of 16 sectors. Data sectors are not used. Add `STREAM_STILL` to `STREAM_MPEG` for a still picture: the picture shows when all of it has come (when `stream_ended` returns 1). It stays on the screen after `stream_stop`. Returns 0 if it is successful. |
 | `void stream_feed(void)` | Gives the MPEG sectors that came from the disc to the cartridge. Call it in each frame while an MPEG stream plays. `gfx_swap` also feeds while it waits. The ring has 32 sectors (0.43 s), so a frame can use up to about 0.4 s. |
 | `int stream_ended(void)` | Returns 1 when all of the file has played. |
 | `void stream_stop(void)` | Stops the stream. |

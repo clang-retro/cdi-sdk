@@ -76,6 +76,14 @@ The C++ library is libc++, with libc++abi. It has the containers,
 strings, algorithms, iostreams, `<format>` and `<filesystem>`. It has no
 threads and no time zone database.
 
+`std::atomic` and `std::atomic_flag` operate. The 68000 has no
+compare-and-swap instruction, so clang calls library functions
+(`__sync_*` and `__atomic_*`) for them. libcdi has these functions. An
+OS-9 process has one thread, so they use plain loads and stores. They
+are not atomic when a signal intercept routine interrupts them. Do not
+change the same atomic object in the program and in its intercept
+routine.
+
 By default, C++ exceptions and RTTI are off, because the CD-i has 1M of
 RAM. To use them, add `-fexceptions -frtti`:
 

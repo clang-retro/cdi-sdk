@@ -2,6 +2,7 @@
 // algorithms, iostreams, static constructors and virtual calls. Prints one
 // line per failure and a summary.
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <iostream>
 #include <map>
@@ -38,6 +39,37 @@ struct Square : Rect {
   /// Makes an S by S square.
   explicit Square(int s) : Rect(s, s) {}
 };
+
+struct Triple {
+  int a, b, c;
+};
+
+/// Checks std::atomic on types that need the libcdi atomic library calls
+/// on the 68000: 1- and 2-byte read-modify-write operations, atomic_flag,
+/// and an object that is larger than 4 bytes.
+static void check_atomics() {
+  std::atomic<char> ch{1};
+  CHECK(ch.fetch_or(2) == 1 && ch.load() == 3);
+  CHECK(ch.exchange(9) == 3 && ch.load() == 9);
+  std::atomic<short> sh{6};
+  CHECK(sh.fetch_xor(3) == 6 && sh.load() == 5);
+  CHECK(sh.fetch_add(10) == 5 && sh.load() == 15);
+  short e = 15;
+  CHECK(sh.compare_exchange_strong(e, 1) && sh.load() == 1);
+  CHECK(!sh.compare_exchange_strong(e, 2) && e == 1);
+  std::atomic_flag f;
+  CHECK(!f.test_and_set() && f.test_and_set());
+  f.clear();
+  CHECK(!f.test());
+  std::atomic<Triple> t{Triple{1, 2, 3}};
+  Triple old = t.exchange(Triple{4, 5, 6});
+  CHECK(old.a == 1 && old.c == 3 && t.load().b == 5);
+  Triple want{4, 5, 6};
+  CHECK(t.compare_exchange_strong(want, Triple{7, 8, 9}) && t.load().c == 9);
+  CHECK(!t.compare_exchange_strong(want, Triple{}) && want.a == 7);
+  t.store(Triple{0, 0, 1});
+  CHECK(t.load().c == 1);
+}
 
 static int ctor_ran;
 struct Init {
@@ -78,6 +110,8 @@ int main() {
   int a = 0, b = 0, c = 0;
   is >> a >> b >> c;
   CHECK(a + b + c == 60);
+
+  check_atomics();
 
   std::cout << "iostream works: " << s << std::endl;
   std::printf("cxxtest: %d checks, %d failures\n", checks, failures);

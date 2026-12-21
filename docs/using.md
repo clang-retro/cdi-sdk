@@ -78,8 +78,9 @@ threads and no time zone database.
 
 `std::atomic` and `std::atomic_flag` operate. The 68000 has no
 compare-and-swap instruction, so clang calls library functions
-(`__sync_*` and `__atomic_*`) for them. libcdi has these functions. An
-OS-9 process has one thread, so they use plain loads and stores. They
+(`__sync_*` and `__atomic_*`) for them. The C library has these
+functions. An OS-9 process has one thread, so they use plain loads and
+stores. They
 are not atomic when a signal intercept routine interrupts them. Do not
 change the same atomic object in the program and in its intercept
 routine.

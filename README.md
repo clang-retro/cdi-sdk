@@ -32,6 +32,15 @@ The programs are tested on CD-RTOS in MAME, with ROMs that you supply.
 Refer to [Installing](docs/install.md) for all of the options, and to
 [Building](docs/building.md) to build the sysroot yourself.
 
+To start a CMake project, use the [CMake template](https://github.com/clang-retro/cmake-template):
+
+```sh
+cmake -B build -DCLANG_RETRO_TARGET=cdi
+cmake --build build
+```
+
+Refer to [Start a CMake project](docs/cmake.md).
+
 ## Documentation
 
 - [Installing](docs/install.md)

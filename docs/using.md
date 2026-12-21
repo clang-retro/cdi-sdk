@@ -82,13 +82,14 @@ RAM. To use them, add `-fexceptions -frtti`:
     clang++ --target=m68k-cdi -O2 -fexceptions -frtti game.cpp -o game
 
 With `-fexceptions`, the driver links the libraries of `lib/eh` and
-libunwind. The unwind tables go in the data area, because they hold
-absolute addresses. libunwind relocates them when the program first
-throws an exception.
+libunwind. The unwind tables go in the module, after the read-only
+data. They do not use the data area. The tables hold link addresses.
+libunwind changes each address to the run-time address when it reads
+the tables. It does not change the tables.
 
 Obey these size limits:
 
-- The data area can be at most 64K. The unwind tables use some of it.
+- The data area can be at most 64K. The unwind tables are not in it.
 - The linker removes the functions that a program does not use. A
   program with containers and strings is approximately 35K. Iostreams
   add approximately 150K, for the locales. Use `printf` if memory is

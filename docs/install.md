@@ -82,5 +82,9 @@ The images for this SDK are `ghcr.io/clang-retro/cdi`. The image
 
 Download `clang-retro-linux-x86_64.tar.xz` or
 `clang-retro-windows-x86_64.zip` from the
-[releases of dos-sdk](https://github.com/clang-retro/dos-sdk/releases).
+[releases of toolchain](https://github.com/clang-retro/toolchain/releases).
 Extract it in a directory, then add its `bin` directory to `PATH`.
+
+The `m68k-cdi` sysroot alone is in the
+[releases of cdi-sdk](https://github.com/clang-retro/cdi-sdk/releases), as
+`clang-retro-sysroot-NAME.tar.xz`. The install script gets it from there.

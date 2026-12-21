@@ -23,6 +23,7 @@ extra:
 nav:
   - "Home": index.md
   - "Installing": install.md
+  - "Start a CMake project": cmake.md
   - "Using the SDK": using.md
   - "Running programs": running.md
   - "libcdi: display, controller, sound": libcdi.md

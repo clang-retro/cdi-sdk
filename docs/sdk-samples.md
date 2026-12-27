@@ -8,7 +8,7 @@ the result unless the license of your SDK lets you.
 
 The savers menu of `examples/kit/savers` has our own Flower Box. That
 version is fast. The SDK version shows the original code, but it is very
-slow on the CD-i (see [Speed](#speed)).
+slow on the CD-i (refer to [Speed](#speed)).
 
 ## How to build it
 

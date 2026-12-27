@@ -19,7 +19,7 @@ To make a CHD file for MAME, use `chdman` (in the `mame-tools` package):
 
 mkcdi does not write real-time files (interleaved audio and video
 sectors) yet. For programs that play streams, make a CD-i Bridge disc
-with `tools/mkbridge.py` (see [Assets](assets.md)).
+with `tools/mkbridge.py` (refer to [Assets](assets.md)).
 
 Obey these rules for a module on a CD-i disc:
 

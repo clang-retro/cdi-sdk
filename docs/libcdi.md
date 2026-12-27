@@ -63,7 +63,7 @@ screen.
 
 ## Pictures and sprites
 
-`mkgfx.py` makes a bank of pictures (see [Assets](assets.md)). A bank has
+`mkgfx.py` makes a bank of pictures (refer to [Assets](assets.md)). A bank has
 up to 255 colours for all its pictures.
 
 ```c
@@ -206,5 +206,5 @@ and their disc images.
   `make_assets.py` makes its pictures, sounds and video.
 - `bench`: the times of the drawing functions.
 
-See [Running programs](running.md) to run them in MAME, and
+Refer to [Running programs](running.md) to run them in MAME, and
 [CD-i hardware](hardware.md) for how the library operates the hardware.

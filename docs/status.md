@@ -7,7 +7,7 @@
 - Real-time files on a CD-i format disc (`mkcdi.py`). `mkbridge.py`
   writes them on a CD-i Bridge disc.
 - Fast text drawing in libcdi. The text loop is in C, and clang makes it
-  slower than GCC does (see [libcdi](libcdi.md#speed)).
+  slower than GCC does (refer to [libcdi](libcdi.md#speed)).
 - Plane B of the display, and NTSC players. libcdi uses plane A at
   384 x 280 (PAL).
 - A data area larger than 64K.

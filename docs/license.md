@@ -27,4 +27,4 @@ copies the files of a screen saver from an SDK that you supply (see
 SDK applies to the result.
 
 Each contributor keeps the copyright in their own work and contributes
-it under the same license; see [CONTRIBUTING.md](../CONTRIBUTING.md).
+it under the same license; refer to [CONTRIBUTING.md](../CONTRIBUTING.md).
